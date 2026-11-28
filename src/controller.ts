@@ -9,8 +9,8 @@ const PROMPT_LINE_REGEXP = /^([0-9]+\.[A-Z][A-Z0-9]*>)\s+(.*)\s*$/;
  * 
  * The following representations will be matched:
  * - integer: 123, -012, +0099
- * - digit: 1.0, -123.0, +123.02 (N/A: .111, 12.)
- * - power of base 10: 1e3, -2.0E-03, +0.1e+0 (N/A: 0.1e)
+ * - digit: 1.0, -123.0, +123.02 (unmatched: .111, 12.)
+ * - power of base 10: 1e3, -2.0E-03, +0.1e+0 (unmatched: 0.1e)
  */
 const NUMBER_LINE_REGEXP = /^\s*([+-]?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?(?:\s+|$))+$/;
 
@@ -19,7 +19,7 @@ const NUMBER_LINE_REGEXP = /^\s*([+-]?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?(?:\s+|$))+$
  * 
  * The following representations will be matched:
  * - number
- *   - The patterns are the same as those in `NUMBER_LINE_REGEXP`.
+ *   - The same pattern as NUMBER_LINE_REGEXP.
  * - date
  *   - The fomart `date()` outputs, e.g., `Wed Jan 31 01:23:45 2024`
  *     - The format may depend on the Linux system on which spec is running. Only the format like the example above is supported.
@@ -29,12 +29,13 @@ const NUMBER_LINE_REGEXP = /^\s*([+-]?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?(?:\s+|$))+$
  *   - hours, minutes and seconds separated by a comma `:`, e.g., `01:23`, `1:23:45.7890`
  */
 const DATETIME_LINE_REGEXP = new RegExp(
-    '^\\s*((' +
-    /[+-]?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/.source + '|' +
-    /(?:Sun|Mon|Tue|Wed|Thu|Fri|Sat) (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{1,2} \d{1,2}:\d{2}:\d{2} \d{4}/.source + '|' +
-    /\d+:\d{2}(?::\d{2})?(?:[,.]\d+)?/.source + '|' +
-    /\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:[,.]\d+)?(?:Z|[+-]\d{2}(?::\d{2})?)?/.source + '|' +
-    /\d{8}T\d{6}(?:Z|[+-]\d{2}\d{2}?)?/.source +
+    '^\\s*(?:(?:' + [
+        /[+-]?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/,
+        /(?:Sun|Mon|Tue|Wed|Thu|Fri|Sat) (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{1,2} \d{1,2}:\d{2}:\d{2} \d{4}/,
+        /\d+:\d{2}(?::\d{2})?(?:[,.]\d+)?/,
+        /\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:[,.]\d+)?(?:Z|[+-]\d{2}(?::\d{2})?)?/,
+        /\d{8}T\d{6}(?:Z|[+-]\d{2}\d{2}?)?/
+    ].map(regexp => regexp.source).join('|') +
     ')(?:\\s+|$))+$'
 );
 
@@ -44,11 +45,11 @@ const DATETIME_LINE_REGEXP = new RegExp(
  * The format of this line can be found in '_head' macro in standard.mac.
  * The following is an example of the line:
  * ```
- * Scan   1   Sat Apr 24 12:16:07 2021   **NO DATA FILE**  eh1  user = eh1user
- * Scan   1   Sat Apr 24 12:20:21 2021   file = align_sample.spec  eh1  user = eh1user
+ * Scan   1   Sat Apr 24 12:16:07 2021   **NO DATA FILE**  fourc  user = eh1user
+ * Scan   1   Sat Apr 24 12:20:21 2021   file = align_sample.spec  fourc  user = eh1user
  * ```
  */
-const SCAN_LINE_REGEXP = /^(Scan\s+(\d+)\s{3}(\S.*?)\s{3})(?:(file\s*=\s*)(\S.*?)|\*\*NO DATA FILE\*\*)(?=\s{2})\s+(\S.*?)\s{2}user\s*=\s*(\S.*)$/;
+const SCAN_LINE_REGEXP = /^(Scan\s+(\d+)\s{3}(\S.*?)\s{3})(?:(file\s?=\s?)(\S.*?)|\*\*NO DATA FILE\*\*)\s{2}(\S.*?)\s{2}user\s?=\s?(\S.*)$/;
 
 interface ParserSuccess {
     readonly foldingRanges: vscode.FoldingRange[];

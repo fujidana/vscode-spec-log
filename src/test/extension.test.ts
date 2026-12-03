@@ -5,6 +5,13 @@ import * as assert from 'assert';
 import * as vscode from 'vscode';
 // import * as myExtension from '../../extension';
 
+function flattenSymbols(symbols: vscode.SymbolInformation[] | vscode.DocumentSymbol[]): Array<Pick<vscode.DocumentSymbol, 'name' | 'range'>> {
+	return symbols.flatMap(symbol => {
+		const current = { name: symbol.name, range: 'range' in symbol ? symbol.range : symbol.location.range };
+		return 'children' in symbol ? [current, ...flattenSymbols(symbol.children)] : [current];
+	});
+}
+
 /*
  * TODO: Add tests for the following features:
  *
@@ -61,6 +68,18 @@ suite('Extension Test Suite', function () {
 		const documentSymbols = await vscode.commands.executeCommand<vscode.SymbolInformation[] | vscode.DocumentSymbol[]>('vscode.executeDocumentSymbolProvider', document.uri);
 		assert.ok(documentSymbols, 'No document symbols returned.');
 		assert.ok(documentSymbols.length > 0, 'No document symbols found in the document.');
+	});
+
+	test('Multiline command parsing test', async function () {
+		const documentSymbols = await vscode.commands.executeCommand<vscode.SymbolInformation[] | vscode.DocumentSymbol[]>('vscode.executeDocumentSymbolProvider', document.uri);
+		assert.ok(documentSymbols, 'No document symbols returned.');
+
+		const symbols = flattenSymbols(documentSymbols);
+		const multilineCommand = symbols.find(symbol => symbol.name === '18.FOURC>');
+		assert.ok(multilineCommand, 'The multiline command prompt was not parsed.');
+		assert.strictEqual(multilineCommand.range.start.line, 19);
+		assert.strictEqual(multilineCommand.range.end.line, 24);
+		assert.ok(!symbols.some(symbol => /^(?:19|20|21)\.more>/.test(symbol.name)), 'Continuation lines must not become separate symbols.');
 	});
 
 	/*

@@ -366,19 +366,6 @@ function parseDocument(document: vscode.TextDocument, token?: vscode.Cancellatio
         previousLine = currentLine;
         currentLine = document.lineAt(lineNumber);
 
-        // Make lines of the sleeping countdown in `timescan` foldable.
-        if (SLEEPING_LINE_REGEXP.test(currentLine.text) && lineNumber + 1 < lineCount && document.lineAt(lineNumber + 1).isEmptyOrWhitespace) {
-            if (sleepingStart === -1) {
-                sleepingStart = lineNumber;
-            }
-            sleepingEnd = lineNumber;
-            // Skip the next empty line to avoid creating a folding range of a single line.
-            currentLine = document.lineAt(++lineNumber);
-            continue;
-        } else if (sleepingStart !== -1) {
-            didEndSleepingRange();
-        }
-
         // Make continuous lines consisting of number and date-time foldable.
         if (UPDATE_LINE_REGEXP.test(currentLine.text)) {
             if (updateStart === -1) {
@@ -441,14 +428,38 @@ function parseDocument(document: vscode.TextDocument, token?: vscode.Cancellatio
             }
 
             // Consume the continuous lines if they consists of numeric values only.
-            if (lineNumber + 4 < lineCount && document.lineAt(lineNumber + 2).isEmptyOrWhitespace && /\s*#/.test(document.lineAt(lineNumber + 3).text)) {
+            if (lineNumber + 5 < lineCount && document.lineAt(lineNumber + 2).isEmptyOrWhitespace && /\s*#/.test(document.lineAt(lineNumber + 3).text)) {
                 const scanCommandStr = document.lineAt(lineNumber + 1).text;
-                lineNumber += 4;
-                while (lineNumber < lineCount && NUMBER_LINE_REGEXP.test(document.lineAt(lineNumber).text)) {
-                    lineNumber++;
+                let scanEndLineNumber = lineNumber + 4;
+                for (lineNumber += 4; lineNumber < lineCount; lineNumber++) {
+                    currentLine = document.lineAt(lineNumber);
+
+                    if (NUMBER_LINE_REGEXP.test(currentLine.text)) {
+                        // Do nothing, just continue to the next line.
+                        didEndSleepingRange();
+                        scanEndLineNumber = lineNumber;
+                    } else if (SLEEPING_LINE_REGEXP.test(currentLine.text)) {
+                        if (sleepingStart === -1) {
+                            sleepingStart = lineNumber;
+                        }
+                        sleepingEnd = lineNumber;
+                        scanEndLineNumber = lineNumber;
+                    } else if (currentLine.isEmptyOrWhitespace) {
+                        // Do nothing, just skip empty lines.
+                        // Currently the number of empty lines is strictly checked.
+                        // Sleeping countdown contains one preceding empty line
+                        // per each sleeping line and one  following empty line
+                        // at the last.
+                    } else {
+                        break;
+                    }
                 }
+                didEndSleepingRange();
+
                 // Move back to the last line of the scan data block.
-                currentLine = document.lineAt(--lineNumber);
+                lineNumber = scanEndLineNumber;
+                currentLine = document.lineAt(lineNumber);
+
                 const scanWholeRange = new vscode.Range(scanLineRange.start, currentLine.range.end);
 
                 // Create a folding range for the scan data block.
@@ -476,7 +487,6 @@ function parseDocument(document: vscode.TextDocument, token?: vscode.Cancellatio
     }
 
     didEndUpdatingRange();
-    didEndSleepingRange();
     if (lineCount > 0) {
         didEndPromptRange(lineCount - 1);
         didEndWelcomeRange(lineCount - 1);

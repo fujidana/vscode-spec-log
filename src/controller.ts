@@ -3,6 +3,7 @@ import * as vscode from 'vscode';
 const LOG_SELECTOR = { language: 'spec-log' };
 const WELCOME_LINE_REGEXP = /^(\s*)(Welcome to "spec" Release)/;
 const PROMPT_LINE_REGEXP = /^([0-9]+\.[A-Z][A-Z0-9]*>)\s+(.*)\s*$/;
+const SLEEPING_LINE_REGEXP = /^\s*Sleeping\s+\d+\s*$/;
 
 /**
  * Regular expression that matches a line consisting of numbers and separating white spaces.
@@ -292,12 +293,37 @@ function parseDocument(document: vscode.TextDocument, token?: vscode.Cancellatio
     let prevWelcome: { lineNumber: number, symbol: vscode.DocumentSymbol } | undefined;
     let prevPrompt: { lineNumber: number, symbol: vscode.DocumentSymbol } | undefined;
     let umvStart = -1;
+    let sleepingStart = -1;
+    let sleepingEnd = -1;
+
+    /**
+     * Helper function to handle the end of a sleeping range.
+     * If a sleeping range is found, it is added to the foldingRanges array.
+     * The start and end of the sleeping range are reset to -1.
+     */
+    const didEndSleepingRange = () => {
+        if (sleepingStart !== -1 && sleepingEnd - sleepingStart > 1) {
+            foldingRanges.push(new vscode.FoldingRange(sleepingStart, sleepingEnd - 1));
+        }
+        sleepingStart = -1;
+        sleepingEnd = -1;
+    };
 
     for (let lineNumber = 0; lineNumber < lineCount; lineNumber++) {
         if (token?.isCancellationRequested) { return; }
 
         const currentLine = document.lineAt(lineNumber);
         let matches: RegExpMatchArray | null;
+
+        if (SLEEPING_LINE_REGEXP.test(currentLine.text)) {
+            if (sleepingStart === -1) {
+                sleepingStart = lineNumber;
+            }
+            sleepingEnd = lineNumber;
+            continue;
+        } else if (!currentLine.isEmptyOrWhitespace && sleepingStart !== -1) {
+            didEndSleepingRange();
+        }
 
         // Make continuous lines consisting of number and date-time foldable.
         if (DATETIME_LINE_REGEXP.test(currentLine.text)) {
@@ -402,6 +428,8 @@ function parseDocument(document: vscode.TextDocument, token?: vscode.Cancellatio
             }
         }
     }
+
+    didEndSleepingRange();
 
     if (umvStart !== -1 && umvStart < lineCount - 2) {
         foldingRanges.push(new vscode.FoldingRange(umvStart, lineCount - 2));

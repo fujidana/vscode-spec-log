@@ -1,71 +1,53 @@
-1192.EH1> timescan 10 50
+1192.EH1> timescan 10 20
 
 
-Scan   3   Wed Dec 02 18:44:52 2026   file = ./MnO2_No1_261202.spec  eh1  user = eh1user
-timescan 10 289
+Scan   1   Wed Dec 02 18:44:52 2026   file = ./timescan_test.spec  eh1  user = eh1user
+timescan 10 20
 
   #      Time       I2    Seconds  Elapsed       I0       I1 Huber 2D    Math1 
   0    0.0007     3504         10    10.12   449189   431461 30901889  0.04027 
 
-Sleeping 50
+Sleeping 20
 
-Sleeping 49
+Sleeping 19
 
-Sleeping 48
+Sleeping 18
 
-Sleeping 47
+Sleeping 17
 
-Sleeping 46
+Sleeping 16
 
-Sleeping 45
+Sleeping 15
 
-Sleeping 44
+Sleeping 14
 
-Sleeping 43
+Sleeping 13
 
-Sleeping 42
+Sleeping 12
 
-Sleeping 41
+Sleeping 11
 
-Sleeping 40
+Sleeping 10
 
-Sleeping 39
+Sleeping 9
 
-Sleeping 38
+Sleeping 8
 
-Sleeping 37
+Sleeping 7
 
-Sleeping 36
+Sleeping 6
 
-Sleeping 35
+Sleeping 5
 
-Sleeping 34
+Sleeping 4
 
-Sleeping 33
+Sleeping 3
 
-Sleeping 32
+Sleeping 2
 
-Sleeping 31
+Sleeping 1
 
-Sleeping 30
-
-Sleeping 29
-
-Sleeping 28
-
-Sleeping 27
-
-Sleeping 26
-
-Sleeping 25
-
-Sleeping 24
-
-Sleeping 23
-
-Sleeping 22
-
-Sleeping 21
+  1  300.3364     3522         10    40.53   450532   432715 30996254  0.04035 
 
 Sleeping 20
 
@@ -107,67 +89,7 @@ Sleeping 2
 
 Sleeping 1
 
-  1  300.3364     3522         10    70.5   450532   432715 30996254  0.04035 
-
-Sleeping 50
-
-Sleeping 49
-
-Sleeping 48
-
-Sleeping 47
-
-Sleeping 46
-
-Sleeping 45
-
-Sleeping 44
-
-Sleeping 43
-
-Sleeping 42
-
-Sleeping 41
-
-Sleeping 40
-
-Sleeping 39
-
-Sleeping 38
-
-Sleeping 37
-
-Sleeping 36
-
-Sleeping 35
-
-Sleeping 34
-
-Sleeping 33
-
-Sleeping 32
-
-Sleeping 31
-
-Sleeping 30
-
-Sleeping 29
-
-Sleeping 28
-
-Sleeping 27
-
-Sleeping 26
-
-Sleeping 25
-
-Sleeping 24
-
-Sleeping 23
-
-Sleeping 22
-
-Sleeping 21
+  2  600.6605     3528         10    70.88   451951   434169 31099835  0.04014 
 
 Sleeping 20
 
@@ -209,67 +131,7 @@ Sleeping 2
 
 Sleeping 1
 
-  2  600.6605     3528         10    130.8   451951   434169 31099835  0.04014 
-
-Sleeping 50
-
-Sleeping 49
-
-Sleeping 48
-
-Sleeping 47
-
-Sleeping 46
-
-Sleeping 45
-
-Sleeping 44
-
-Sleeping 43
-
-Sleeping 42
-
-Sleeping 41
-
-Sleeping 40
-
-Sleeping 39
-
-Sleeping 38
-
-Sleeping 37
-
-Sleeping 36
-
-Sleeping 35
-
-Sleeping 34
-
-Sleeping 33
-
-Sleeping 32
-
-Sleeping 31
-
-Sleeping 30
-
-Sleeping 29
-
-Sleeping 28
-
-Sleeping 27
-
-Sleeping 26
-
-Sleeping 25
-
-Sleeping 24
-
-Sleeping 23
-
-Sleeping 22
-
-Sleeping 21
+  3  900.9817     3512         10    101.1   451709   434065 31074994  0.03984 
 
 Sleeping 20
 
@@ -311,67 +173,7 @@ Sleeping 2
 
 Sleeping 1
 
-  3  900.9817     3512         10    190.1   451709   434065 31074994  0.03984 
-
-Sleeping 50
-
-Sleeping 49
-
-Sleeping 48
-
-Sleeping 47
-
-Sleeping 46
-
-Sleeping 45
-
-Sleeping 44
-
-Sleeping 43
-
-Sleeping 42
-
-Sleeping 41
-
-Sleeping 40
-
-Sleeping 39
-
-Sleeping 38
-
-Sleeping 37
-
-Sleeping 36
-
-Sleeping 35
-
-Sleeping 34
-
-Sleeping 33
-
-Sleeping 32
-
-Sleeping 31
-
-Sleeping 30
-
-Sleeping 29
-
-Sleeping 28
-
-Sleeping 27
-
-Sleeping 26
-
-Sleeping 25
-
-Sleeping 24
-
-Sleeping 23
-
-Sleeping 22
-
-Sleeping 21
+  4 1201.3063     3536         10    131.4   452331   434608 31133565  0.03997 
 
 Sleeping 20
 
@@ -413,67 +215,7 @@ Sleeping 2
 
 Sleeping 1
 
-  4 1201.3063     3536         10    250.4   452331   434608 31133565  0.03997 
-
-Sleeping 50
-
-Sleeping 49
-
-Sleeping 48
-
-Sleeping 47
-
-Sleeping 46
-
-Sleeping 45
-
-Sleeping 44
-
-Sleeping 43
-
-Sleeping 42
-
-Sleeping 41
-
-Sleeping 40
-
-Sleeping 39
-
-Sleeping 38
-
-Sleeping 37
-
-Sleeping 36
-
-Sleeping 35
-
-Sleeping 34
-
-Sleeping 33
-
-Sleeping 32
-
-Sleeping 31
-
-Sleeping 30
-
-Sleeping 29
-
-Sleeping 28
-
-Sleeping 27
-
-Sleeping 26
-
-Sleeping 25
-
-Sleeping 24
-
-Sleeping 23
-
-Sleeping 22
-
-Sleeping 21
+  5 1501.6324     3515         10    161.7   452587   434899 31181455  0.03987 
 
 Sleeping 20
 
@@ -497,90 +239,8 @@ Sleeping 11
 
 Sleeping 10
 
-Sleeping 9
 
-Sleeping 8
-
-Sleeping 7
-
-Sleeping 6
-
-Sleeping 5
-
-Sleeping 4
-
-Sleeping 3
-
-Sleeping 2
-
-Sleeping 1
-
-  5 1501.6324     3515         10    310.7   452587   434899 31181455  0.03987 
-
-Sleeping 50
-
-Sleeping 49
-
-Sleeping 48
-
-Sleeping 47
-
-Sleeping 46
-
-Sleeping 45
-
-Sleeping 44
-
-Sleeping 43
-
-Sleeping 42
-
-Sleeping 41
-
-Sleeping 40
-
-Sleeping 39
-
-Sleeping 38
-
-Sleeping 37
-
-Sleeping 36
-
-Sleeping 35
-
-Sleeping 34
-
-Sleeping 33
-
-Sleeping 32
-
-Sleeping 31
-
-Sleeping 30
-
-Sleeping 29
-
-Sleeping 28
-
-Sleeping 27
-
-Sleeping 26
-
-Sleeping 25
-
-Sleeping 24
-
-Sleeping 23
-
-Sleeping 22
-
-Sleeping 21
-
-Sleeping 20
-
-
-Wed Dec 02 18:50:52 2026.  Scan aborted after 5 points.
+Wed Dec 02 18:47:43 2026.  Scan aborted after 5 points.
 
 
 1193.EH1> exit

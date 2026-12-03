@@ -15,13 +15,13 @@ suite('Folding Test Suite', function () {
 		const lineCount = fixtureDocument.lineCount;
 		const sleepingStarts: number[] = [];
 		for (let lineNumber = 0; lineNumber < lineCount; lineNumber++) {
-			if (fixtureDocument.lineAt(lineNumber).text === 'Sleeping 50') {
+			if (fixtureDocument.lineAt(lineNumber).text === 'Sleeping 20') {
 				sleepingStarts.push(lineNumber);
 			}
 		}
 		assert.strictEqual(sleepingStarts.length, 6, 'The fixture should contain six Sleeping countdowns.');
 
-		const sleepingFoldingRanges = foldingRanges.filter(range => fixtureDocument.lineAt(range.start).text === 'Sleeping 50');
+		const sleepingFoldingRanges = foldingRanges.filter(range => fixtureDocument.lineAt(range.start).text === 'Sleeping 20');
 		assert.strictEqual(sleepingFoldingRanges.length, sleepingStarts.length, 'The detected folding ranges should have the same number of Sleeping countdowns.');
 
 		for (const start of sleepingStarts) {

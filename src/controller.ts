@@ -60,26 +60,26 @@ interface ParserSuccess {
 
 type ParserResult = ParserSuccess | undefined;
 
-// interface UpdateSession {
+// interface ParserSession {
 //     promise: Promise<ParserResult>;
 //     tokenSource: vscode.CancellationTokenSource | undefined;
 // }
 
 /** Main controller class */
 export class Controller implements vscode.FoldingRangeProvider, vscode.DocumentSymbolProvider, vscode.DocumentLinkProvider<vscode.DocumentLink>, vscode.CodeLensProvider<vscode.CodeLens>, vscode.TextDocumentContentProvider {
-    // private readonly updateSessionMap: Map<string, UpdateSession> = new Map();
+    // private readonly parserSessionMap: Map<string, ParserSession> = new Map();
     private readonly parserResultMap: Map<string, ParserResult> = new Map();
 
     constructor(context: vscode.ExtensionContext) {
 
-        /** Event listener for when a text document is opened. Also fired when the language ID is manually changed. */
+        /** Event handler triggered when a text document is opened (including when the language ID is manually changed). */
         const textDocumentDidOpenListener = (document: vscode.TextDocument) => {
             if (vscode.languages.match(LOG_SELECTOR, document)) {
                 this.parserResultMap.set(document.uri.toString(), parseDocument(document));
             }
         };
 
-        /** Event listener for when a text document is changed. */
+        /** Event handler for when a text document is changed. */
         const textDocumentDidChangeListener = (event: vscode.TextDocumentChangeEvent) => {
             const document = event.document;
             if (vscode.languages.match(LOG_SELECTOR, document)) {
@@ -88,16 +88,16 @@ export class Controller implements vscode.FoldingRangeProvider, vscode.DocumentS
             }
         };
 
-        /** Event listener for when a text document is closed. Also fired when the language ID is manually changed. */
+        /** Event handler triggered when a text document is closed (including when the language ID is manually changed). */
         const textDocumentDidCloseListener = (document: vscode.TextDocument) => {
             if (vscode.languages.match(LOG_SELECTOR, document)) {
                 this.parserResultMap.delete(document.uri.toString());
             }
         };
 
-        // When the extension is activated by opening a file the extension supports,
-        // the `onDidOpenTextDocument` event is not fired.
-        // Thus, run the parser session for each open document here.
+        // Parse all open documents here since the `onDidOpenTextDocument`
+        // event is not fired when the extension is activated by opening a file
+        // the extension supports.
         for (const document of vscode.workspace.textDocuments) {
             if (vscode.languages.match(LOG_SELECTOR, document)) {
                 this.parserResultMap.set(document.uri.toString(), parseDocument(document));
@@ -162,7 +162,7 @@ export class Controller implements vscode.FoldingRangeProvider, vscode.DocumentS
     }
 
     // Required implementation of vscode.FoldingRangeProvider.
-    public provideFoldingRanges(document: vscode.TextDocument, context: vscode.FoldingContext, token: vscode.CancellationToken): vscode.ProviderResult<vscode.FoldingRange[]> {
+    public provideFoldingRanges(document: vscode.TextDocument, _context: vscode.FoldingContext, token: vscode.CancellationToken): vscode.ProviderResult<vscode.FoldingRange[]> {
         if (token.isCancellationRequested) { return; }
 
         return this.parserResultMap.get(document.uri.toString())?.foldingRanges;
@@ -251,26 +251,24 @@ export class Controller implements vscode.FoldingRangeProvider, vscode.DocumentS
      * Collect information for code navigation/editing.
      * Cancellation token is integrated.
      */
-    /*
-    private runUpdateSession(document: vscode.TextDocument): void {
-        const uriString = document.uri.toString();
+    // private runParserSession(document: vscode.TextDocument): void {
+    //     const uriString = document.uri.toString();
 
-        // If the previous update session is still running, cancel it.
-        this.updateSessionMap.get(uriString)?.tokenSource?.cancel();
+    //     // If the previous update session is still running, cancel it.
+    //     this.parserSessionMap.get(uriString)?.tokenSource?.cancel();
 
-        // Create a new update session.
-        const tokenSource = new vscode.CancellationTokenSource();
-        const newSession: UpdateSession = { promise: new Promise(
-            resolve => { resolve(parseDocument(document, tokenSource.token)); }
-        ), tokenSource };
-        newSession.promise.finally(() => {
-            // Attach a callback to clean the cancellation token when update is finished.
-            tokenSource.dispose();
-            newSession.tokenSource = undefined;
-        });
-        this.updateSessionMap.set(uriString, newSession);
-    }
-    */
+    //     // Create a new update session.
+    //     const tokenSource = new vscode.CancellationTokenSource();
+    //     const newSession: ParserSession = { promise: new Promise(
+    //         resolve => { resolve(parseDocument(document, tokenSource.token)); }
+    //     ), tokenSource };
+    //     newSession.promise.finally(() => {
+    //         // Attach a callback to clean the cancellation token when update is finished.
+    //         tokenSource.dispose();
+    //         newSession.tokenSource = undefined;
+    //     });
+    //     this.parserSessionMap.set(uriString, newSession);
+    // }
 }
 
 /**
@@ -323,7 +321,7 @@ function parseDocument(document: vscode.TextDocument, token?: vscode.Cancellatio
                 }
             } else {
                 // Create a dummy document symbol for welcome if it does not exist.
-                // This happens when the log file is deleted or moved during spec is running.
+                // This happens when the log file is deleted or moved while spec is running.
                 const range = new vscode.Range(0, 0, 0, 0);
                 const symbol = new vscode.DocumentSymbol('session #0', '', vscode.SymbolKind.Enum, range, range);
                 prevWelcome = { lineNumber: -1, symbol: symbol };

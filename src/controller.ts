@@ -16,7 +16,9 @@ const SLEEPING_LINE_REGEXP = /^\s*Sleeping\s+\d+\s*$/;
 const NUMBER_LINE_REGEXP = /^\s*([+-]?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?(?:\s+|$))+$/;
 
 /**
- * Regular expression that matches a line consisting of number, time or date-and-time separated with white spaces.
+ * Regular expression that matches a line consisting of number, time or
+ * date-and-time separated with white spaces. This matches the output of
+ * `umv`-type commands.
  * 
  * The following representations will be matched:
  * - number
@@ -29,7 +31,7 @@ const NUMBER_LINE_REGEXP = /^\s*([+-]?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?(?:\s+|$))+$
  * - time
  *   - hours, minutes and seconds separated by a comma `:`, e.g., `01:23`, `1:23:45.7890`
  */
-const DATETIME_LINE_REGEXP = new RegExp(
+const UPDATE_LINE_REGEXP = new RegExp(
     '^\\s*(?:(?:' + [
         /[+-]?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/,
         /(?:Sun|Mon|Tue|Wed|Thu|Fri|Sat) (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{1,2} \d{1,2}:\d{2}:\d{2} \d{4}/,
@@ -67,7 +69,13 @@ type ParserResult = ParserSuccess | undefined;
 // }
 
 /** Main controller class */
-export class Controller implements vscode.FoldingRangeProvider, vscode.DocumentSymbolProvider, vscode.DocumentLinkProvider<vscode.DocumentLink>, vscode.CodeLensProvider<vscode.CodeLens>, vscode.TextDocumentContentProvider {
+export class Controller implements
+    vscode.FoldingRangeProvider,
+    vscode.DocumentSymbolProvider,
+    vscode.DocumentLinkProvider<vscode.DocumentLink>,
+    vscode.CodeLensProvider<vscode.CodeLens>,
+    vscode.TextDocumentContentProvider {
+
     // private readonly parserSessionMap: Map<string, ParserSession> = new Map();
     private readonly parserResultMap: Map<string, ParserResult> = new Map();
 
@@ -292,14 +300,28 @@ function parseDocument(document: vscode.TextDocument, token?: vscode.Cancellatio
     let counter = 0;
     let prevWelcome: { lineNumber: number, symbol: vscode.DocumentSymbol } | undefined;
     let prevPrompt: { lineNumber: number, symbol: vscode.DocumentSymbol } | undefined;
-    let umvStart = -1;
+    let updateStart = -1;
+    let updateEnd = -1;
     let sleepingStart = -1;
     let sleepingEnd = -1;
 
     /**
-     * Helper function to handle the end of a sleeping range.
-     * If a sleeping range is found, it is added to the foldingRanges array.
-     * The start and end of the sleeping range are reset to -1.
+     * Helper function that updates the range for updating numbers.
+     * This is called when a line that does not match the updating line pattern
+     * is encountered or the parser reaches the end of the document.
+     */
+    const didEndUpdatingRange = () => {
+        if (updateStart !== -1 && updateEnd - updateStart > 1) {
+            foldingRanges.push(new vscode.FoldingRange(updateStart, updateEnd - 1));
+        }
+        updateStart = -1;
+        updateEnd = -1;
+    };
+
+    /**
+     * Helper function that updates the range for sleeping timer.
+     * This is called when a line that does not match the sleeping line pattern
+     * is encountered or the parser reaches the end of the document.
      */
     const didEndSleepingRange = () => {
         if (sleepingStart !== -1 && sleepingEnd - sleepingStart > 1) {
@@ -309,85 +331,103 @@ function parseDocument(document: vscode.TextDocument, token?: vscode.Cancellatio
         sleepingEnd = -1;
     };
 
+    /**
+     * Helper function that registers the prompt blocks.
+     * @param endLineNumber The line number where the prompt block ends.
+     */
+    const didEndPromptRange = (endLineNumber: number) => {
+        if (prevPrompt && prevPrompt.lineNumber < endLineNumber) {
+            foldingRanges.push(new vscode.FoldingRange(prevPrompt.lineNumber, endLineNumber));
+            prevPrompt.symbol.range = new vscode.Range(prevPrompt.symbol.range.start, document.lineAt(endLineNumber).range.end);
+        }
+        // prevPrompt = undefined;
+    };
+
+    /**
+     * Helper function that registers the welcome blocks.
+     * @param endLineNumber The line number where the welcome block ends.
+     */
+    const didEndWelcomeRange = (endLineNumber: number) => {
+        if (prevWelcome && prevWelcome.lineNumber < endLineNumber) {
+            foldingRanges.push(new vscode.FoldingRange(prevWelcome.lineNumber, endLineNumber));
+            prevWelcome.symbol.range = new vscode.Range(prevWelcome.symbol.range.start, document.lineAt(endLineNumber).range.end);
+        }
+        // prevWelcome = undefined;
+    };
+
+    let previousLine: vscode.TextLine | undefined;
+    let currentLine: vscode.TextLine | undefined;
+
     for (let lineNumber = 0; lineNumber < lineCount; lineNumber++) {
         if (token?.isCancellationRequested) { return; }
 
-        const currentLine = document.lineAt(lineNumber);
         let matches: RegExpMatchArray | null;
 
-        if (SLEEPING_LINE_REGEXP.test(currentLine.text)) {
+        previousLine = currentLine;
+        currentLine = document.lineAt(lineNumber);
+
+        // Make lines of the sleeping countdown in `timescan` foldable.
+        if (SLEEPING_LINE_REGEXP.test(currentLine.text) && lineNumber + 1 < lineCount && document.lineAt(lineNumber + 1).isEmptyOrWhitespace) {
             if (sleepingStart === -1) {
                 sleepingStart = lineNumber;
             }
             sleepingEnd = lineNumber;
+            // Skip the next empty line to avoid creating a folding range of a single line.
+            currentLine = document.lineAt(++lineNumber);
             continue;
-        } else if (!currentLine.isEmptyOrWhitespace && sleepingStart !== -1) {
+        } else if (sleepingStart !== -1) {
             didEndSleepingRange();
         }
 
         // Make continuous lines consisting of number and date-time foldable.
-        if (DATETIME_LINE_REGEXP.test(currentLine.text)) {
-            if (umvStart === -1) {
-                umvStart = lineNumber;
+        if (UPDATE_LINE_REGEXP.test(currentLine.text)) {
+            if (updateStart === -1) {
+                updateStart = lineNumber;
             }
+            updateEnd = lineNumber;
             continue;
-        } else if (umvStart !== -1) {
-            if (umvStart < lineNumber - 2) {
-                foldingRanges.push(new vscode.FoldingRange(umvStart, lineNumber - 2));
-            }
-            umvStart = -1;
+        } else if (updateStart !== -1) {
+            didEndUpdatingRange();
         }
 
         if ((matches = currentLine.text.match(PROMPT_LINE_REGEXP)) !== null) {
             // In case the line is a prompt like `123.SPEC>`...
-            if (prevWelcome) {
-                // Make a block between "welcome" line and a line before the first prompt foldable.
-                if (prevWelcome.lineNumber >= 0 && prevWelcome.symbol.children.length === 0) {
-                    foldingRanges.push(new vscode.FoldingRange(prevWelcome.lineNumber + 1, lineNumber - 1));
-                }
-            } else {
+            if (!prevWelcome) {
                 // Create a dummy document symbol for welcome if it does not exist.
                 // This happens when the log file is deleted or moved while spec is running.
                 const range = new vscode.Range(0, 0, 0, 0);
                 const symbol = new vscode.DocumentSymbol('session #0', '', vscode.SymbolKind.Enum, range, range);
                 prevWelcome = { lineNumber: -1, symbol: symbol };
                 documentSymbols.push(symbol);
+            } else if (prevWelcome.lineNumber >= 0 && prevWelcome.symbol.children.length === 0) {
+                // Make a block between "welcome" line and a line before the first prompt foldable.
+                foldingRanges.push(new vscode.FoldingRange(prevWelcome.lineNumber + 1, lineNumber - 1));
             }
 
             // Make the previous prompt block foldable.
-            if (prevPrompt && prevPrompt.lineNumber < lineNumber - 1) {
-                foldingRanges.push(new vscode.FoldingRange(prevPrompt.lineNumber, lineNumber - 1));
-                prevPrompt.symbol.range = new vscode.Range(prevPrompt.symbol.range.start, document.lineAt(lineNumber - 1).range.end);
-            }
+            didEndPromptRange(lineNumber - 1);
 
             // Create a new prompt symbol. The range is modified later.
             const symbol = new vscode.DocumentSymbol(matches[1], matches[2], vscode.SymbolKind.EnumMember, currentLine.range, currentLine.range);
             prevWelcome.symbol.children.push(symbol);
             prevPrompt = { lineNumber: lineNumber, symbol: symbol };
-        } else if ((matches = currentLine.text.match(WELCOME_LINE_REGEXP)) !== null && lineNumber > 0 && document.lineAt(lineNumber - 1).isEmptyOrWhitespace) {
+        } else if ((matches = currentLine.text.match(WELCOME_LINE_REGEXP)) !== null && previousLine && previousLine.isEmptyOrWhitespace) {
             // In case the line is a welcome message like `Welcome to "spec" Release`,
             // which means spec has just started.
 
-            // Update the range of previous prompt symbol.
-            if (prevPrompt && prevPrompt.lineNumber < lineNumber - 2) {
-                foldingRanges.push(new vscode.FoldingRange(prevPrompt.lineNumber, lineNumber - 2));
-                prevPrompt.symbol.range = new vscode.Range(prevPrompt.symbol.range.start, document.lineAt(lineNumber - 2).range.end);
-            }
-
-            // Update the range of previous welcome symbol.
-            if (prevWelcome && prevWelcome.lineNumber < lineNumber - 2) {
-                foldingRanges.push(new vscode.FoldingRange(prevWelcome.lineNumber, lineNumber - 2));
-                prevWelcome.symbol.range = new vscode.Range(prevWelcome.symbol.range.start, document.lineAt(lineNumber - 2).range.end);
-            }
+            // Update the range of previous prompt symbol and welcome symbol.
+            didEndPromptRange(lineNumber - 2);
+            didEndWelcomeRange(lineNumber - 2);
 
             // Create a new welcome symbol. The range is modified later.
-            const range = new vscode.Range(document.lineAt(lineNumber - 1).range.start, currentLine.range.end);
+            const range = new vscode.Range(previousLine.range.start, currentLine.range.end);
             const symbol = new vscode.DocumentSymbol(`session #${++counter}`, '', vscode.SymbolKind.Enum, range, range);
             documentSymbols.push(symbol);
             prevWelcome = { lineNumber: lineNumber - 1, symbol: symbol };
             prevPrompt = undefined;
         } else if ((matches = currentLine.text.match(SCAN_LINE_REGEXP)) !== null) {
             // In case the line is the header of a scan data block starting with `Scan 1   ...`
+            const scanLineRange = currentLine.range;
 
             // Make a link if a file path is found in the scan header line.
             if (matches[5] && matches[5].length > 0) {
@@ -401,54 +441,45 @@ function parseDocument(document: vscode.TextDocument, token?: vscode.Cancellatio
             }
 
             // Consume the continuous lines if they consists of numeric values only.
-            if (prevPrompt && lineNumber + 4 < lineCount && document.lineAt(lineNumber + 2).isEmptyOrWhitespace && /\s*#/.test(document.lineAt(lineNumber + 3).text)) {
+            if (lineNumber + 4 < lineCount && document.lineAt(lineNumber + 2).isEmptyOrWhitespace && /\s*#/.test(document.lineAt(lineNumber + 3).text)) {
                 const scanCommandStr = document.lineAt(lineNumber + 1).text;
                 lineNumber += 4;
-                const scanStart = lineNumber;
                 while (lineNumber < lineCount && NUMBER_LINE_REGEXP.test(document.lineAt(lineNumber).text)) {
                     lineNumber++;
                 }
-                lineNumber--;
-                if (scanStart < lineNumber - 2) {
-                    foldingRanges.push(new vscode.FoldingRange(scanStart, lineNumber - 1));
+                // Move back to the last line of the scan data block.
+                currentLine = document.lineAt(--lineNumber);
+                const scanWholeRange = new vscode.Range(scanLineRange.start, currentLine.range.end);
+
+                // Create a folding range for the scan data block.
+                if (scanLineRange.start.line + 4 < lineNumber - 2) {
+                    foldingRanges.push(new vscode.FoldingRange(scanLineRange.start.line + 4, lineNumber - 1));
                 }
 
-                const range = new vscode.Range(currentLine.range.start, document.lineAt(lineNumber).range.end);
-                prevPrompt.symbol.children.push(new vscode.DocumentSymbol(`Scan ${matches[2]}`, scanCommandStr, vscode.SymbolKind.Number, range, currentLine.range));
+                // Create a document symbol for the scan data block.
+                prevPrompt?.symbol.children.push(
+                    new vscode.DocumentSymbol(`Scan ${matches[2]}`, scanCommandStr, vscode.SymbolKind.Number, scanWholeRange, scanLineRange)
+                );
 
+                // Create a code lens for the scan data block if the extension for previewing data is installed.
                 if (codeLenses) {
                     const command: vscode.Command = {
                         command: 'spec-log.editor.previewScanData',
                         title: 'Preview Scan Data',
-                        arguments: [document.uri, range, matches[5] ?? '**NO DATA FILE**', parseInt(matches[2], 10)],
+                        arguments: [document.uri, scanWholeRange, matches[5] ?? '**NO DATA FILE**', parseInt(matches[2], 10)],
                     };
-                    const codeLens = new vscode.CodeLens(currentLine.range, command);
+                    const codeLens = new vscode.CodeLens(scanLineRange, command);
                     codeLenses.push(codeLens);
                 }
             }
         }
     }
 
+    didEndUpdatingRange();
     didEndSleepingRange();
-
-    if (umvStart !== -1 && umvStart < lineCount - 2) {
-        foldingRanges.push(new vscode.FoldingRange(umvStart, lineCount - 2));
-    }
-
-    const eofPosition = document.lineAt(lineCount - 1).range.end;
-
-    // Update the range of previous prompt symbol.
-    if (prevPrompt && prevPrompt.lineNumber < lineCount - 1) {
-        foldingRanges.push(new vscode.FoldingRange(prevPrompt.lineNumber, lineCount - 1));
-        prevPrompt.symbol.range = new vscode.Range(prevPrompt.symbol.range.start, eofPosition);
-    }
-
-    // Update the range of previous welcome symbol.
-    if (prevWelcome && prevWelcome.lineNumber < lineCount - 1) {
-        if (prevWelcome.lineNumber >= 0) {
-            foldingRanges.push(new vscode.FoldingRange(prevWelcome.lineNumber, lineCount - 1));
-        }
-        prevWelcome.symbol.range = new vscode.Range(prevWelcome.symbol.range.start, eofPosition);
+    if (lineCount > 0) {
+        didEndPromptRange(lineCount - 1);
+        didEndWelcomeRange(lineCount - 1);
     }
 
     return { foldingRanges, documentSymbols, documentLinks, codeLenses };

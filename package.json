@@ -3,7 +3,7 @@
 	"name": "spec-log",
 	"displayName": "spec log",
 	"description": "spec log file support for VS Code",
-	"version": "2.3.0",
+	"version": "2.4.0",
 	"engines": {
 		"vscode": "^1.140.0"
 	},
@@ -83,11 +83,11 @@
 			"commandPalette": [
 				{
 					"command": "spec-log.editor.foldLevel2",
-					"when": "editorLangId == 'spec-log' && 0 == 1"
+					"when": "false"
 				},
 				{
 					"command": "spec-log.editor.unfoldAll",
-					"when": "editorLangId == 'spec-log' && 0 == 1"
+					"when": "false"
 				}
 			],
 			"editor/title": [
@@ -135,11 +135,11 @@
 		"@vscode/test-web": "^0.0.81",
 		"assert": "^2.1.0",
 		"esbuild": "^0.28.2",
-		"eslint": "^10.15.0",
-		"glob": "^13.0.7",
+		"eslint": "^10.16.0",
+		"glob": "^14.0.7",
 		"js-yaml": "^5.5.0",
-		"mocha": "^11.8.0",
+		"mocha": "^12.0.3",
 		"typescript": "^6.0.3",
-		"typescript-eslint": "^8.73.0"
+		"typescript-eslint": "^8.74.0"
 	}
 }

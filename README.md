@@ -1,4 +1,4 @@
-# __spec__ Log File Support for Visual Studio Code
+# VS Code Extension for __spec__ Log Files
 
 The extension is designed to assist users in browsing __spec__ log files with Visual Studio Code.
 The term _log files_ here indicates files created by the __spec__ software when it is launched with `-l` option (e.g., `fourc -l 20210414.tlog`).
@@ -16,9 +16,9 @@ Read [Language Support in Visual Studio Code](https://code.visualstudio.com/docs
 * __Code navigation__ : Mark prompts such as `1.FOURC>` and scan header lines such as `Scan  6  Sat Apr 24 ...` for navigation and listed in the breadcrumbs.
   * __Show all symbol definitions within a document__
 * __Code folding__ : Make lines between two prompts and continous lines of numbers or time foldable.
-* __Display Scan Data in Graph__ : Show a link above a scan header line to open a preview of the scan data. "spec data" extension (`fujidana.spec-data`) is required to use this feature.
+* __Display scan data in graph__ : Show a link above a scan header line to open a preview of the scan data. "spec data" extension (`fujidana.spec-data`) is required to use this feature.
 * __Document links__ : Make a file path in a scan header a clickable link. Relative paths are resolved from the workspace folder, not the log file.
-* __Live scrolling__ : Keep the editor scrolled to the end when text is appended externally. One can disable it by setting `spec-log.editor.scrollOnUpdate` to `false`.
+* __Live scrolling__ : Keep the editor scrolled to the end when the last line is shown in the viewport and additional lines are appended externally. One can disable it by setting `spec-log.editor.scrollOnUpdate` to `false`.
 
 ## What's __spec__?
 
@@ -32,9 +32,24 @@ Use [GitHub issues](https://github.com/fujidana/vscode-spec-log/issues) for bug 
 
 ## Tips
 
+### Control folding/unfolding using keyboard shortcuts
+
 The extension sets _level-2_ folding ranges on lines between __spec__ prompts.
 "Fold Level 2" and "Unfold All" system-wide commands are useful to control the visibility of the output for the prompts.
 These commands have default keyboard shortcuts, `Ctrl+K` `Ctrl+2` (`Cmd+K` `Cmd+2` for macOS) and `Ctrl+K` `Ctrl+J` (`Cmd+K` `Cmd+J` for macOS), respectively.
+
+### Smooth live scrolling
+
+Enabling smooth scrolling in the settings (`editor.smoothScrolling`) will improve the visual experience when the editor is auto-scrolled.
+If you want to enable it only for __spec__ log files, add the following code to your `settings.json`:
+
+```json
+{
+    "[spec-log]": {
+        "editor.smoothScrolling": true,
+    }
+}
+```
 
 ## Known Issues
 

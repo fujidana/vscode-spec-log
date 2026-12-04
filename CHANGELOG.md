@@ -6,12 +6,19 @@ All notable changes to the `fujidana/spec-log` VS Code extension will be documen
 
 ## [Unreleased]
 
+## [2.4.0] -- 2026-12-04
+
+### Added
+
+- Support output format by scan commands with non-zero sleeping time (e.g., `timescan 1 10`)
+  - Make countdown timer messages in the scan block foldable. PR [#29](https://github.com/fujidana/vscode-spec-log/pull/29).
+  - Make the _graph preview_ feature correctly handle scan data containing countdown timer messages. PR [#30](https://github.com/fujidana/vscode-spec-log/pull/30).
+
 ## [2.3.0] -- 2026-11-22
 
 ### Added
 
-- Keep the active log editor scrolled to the end when the log file is updated externally. See PR [#27](https://github.com/fujidana/vscode-spec-log/pull/27)
-  - One can disable it by setting `spec-log.editor.scrollOnUpdate` to `false`.
+- Keep the active log editor scrolled to the end when the log file is updated externally. One can disable it by setting `spec-log.editor.scrollOnUpdate` to `false`. See PR [#27](https://github.com/fujidana/vscode-spec-log/pull/27)
 
 ## [2.2.2] -- 2026-10-30
 
@@ -33,7 +40,7 @@ All notable changes to the `fujidana/spec-log` VS Code extension will be documen
 
 ### Added
 
-- Show a link above a scan header line to open a preview of the scan data. Issue [#19](https://github.com/fujidana/vscode-spec-log/issues/19).
+- Add _Graph preview_ feature. A link to show the preview is shown above a scan header line. Issue [#19](https://github.com/fujidana/vscode-spec-log/issues/19).
 
 ## [2.1.1] -- 2026-06-03
 
@@ -201,7 +208,8 @@ All notable changes to the `fujidana/spec-log` VS Code extension will be documen
   - code navigation
   - folding
 
-[Unreleased]: https://github.com/fujidana/vscode-spec-log/compare/v2.3.0...HEAD
+[Unreleased]: https://github.com/fujidana/vscode-spec-log/compare/v2.4.0...HEAD
+[2.4.0]: https://github.com/fujidana/vscode-spec-log/compare/v2.3.0...v2.4.0
 [2.3.0]: https://github.com/fujidana/vscode-spec-log/compare/v2.2.2...v2.3.0
 [2.2.2]: https://github.com/fujidana/vscode-spec-log/compare/v2.2.1...v2.2.2
 [2.2.1]: https://github.com/fujidana/vscode-spec-log/compare/v2.2.0...v2.2.1

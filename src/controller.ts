@@ -442,23 +442,33 @@ function parseDocument(document: vscode.TextDocument, token?: vscode.Cancellatio
                     currentLine = document.lineAt(lineNumber);
 
                     if (NUMBER_LINE_REGEXP.test(currentLine.text)) {
-                        // Do nothing, just continue to the next line.
+                        // Regular numeric lines.
                         didEndSleepingRange();
                         scanEndLineNumber = lineNumber;
-                    } else if (SLEEPING_LINE_REGEXP.test(currentLine.text)) {
+                    } else if (lineNumber + 1 < lineCount && currentLine.isEmptyOrWhitespace && SLEEPING_LINE_REGEXP.test(document.lineAt(lineNumber + 1).text)) {
+                        // Empty line followed by a countdown timer line.
+                        currentLine = document.lineAt(++lineNumber);
                         if (sleepingStart === -1) {
                             sleepingStart = lineNumber;
                         }
                         sleepingEnd = lineNumber;
                         scanEndLineNumber = lineNumber;
-                    } else if (currentLine.isEmptyOrWhitespace) {
-                        // Do nothing, just skip empty lines.
-                        // Currently the number of empty lines is strictly checked.
-                        // Sleeping countdown contains one preceding empty line
-                        // per each sleeping line and one  following empty line
-                        // at the last.
-                    } else {
+                    } else if (sleepingStart !== -1 && currentLine.isEmptyOrWhitespace) {
+                        // Empty line following the countdown timer line but
+                        // not followed by another countdown timer line.
+                        // This means the countdown timer block has ended but
+                        // scan data block has not ended yet.
+                        didEndSleepingRange();
+                    } else if (currentLine.isEmptyOrWhitespace || PROMPT_LINE_REGEXP.test(currentLine.text)) {
+                        // Empty line independent of any countdown timer lines or a prompt line.
+                        // Sata block parsing is finished.
                         break;
+                    } else {
+                        // Non-empty but non-numeric line.
+                        // Sometimes error messages are printed in the middle
+                        // of scan data block. 
+                        // Scan block parsing is cotinued.
+                        didEndSleepingRange();
                     }
                 }
                 didEndSleepingRange();

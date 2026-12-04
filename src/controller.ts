@@ -199,16 +199,23 @@ export class Controller implements
     }
 
     // Required implementation of vscode.TextDocumentContentProvider.
-    public provideTextDocumentContent(uri: vscode.Uri, token: vscode.CancellationToken): vscode.ProviderResult<string> {
+    public async provideTextDocumentContent(uri: vscode.Uri, token: vscode.CancellationToken): Promise<string | undefined> {
         if (token.isCancellationRequested) { return undefined; }
 
         if (uri.scheme === 'spec-log') {
             try {
                 const logFileUri = vscode.Uri.parse(uri.query);
                 const rangeArray = JSON.parse(uri.fragment) as [number, number, number, number];
-                return vscode.workspace.openTextDocument(logFileUri).then(logFileDoc => {
-                    return '# mode: csv-column\n' + logFileDoc.getText(new vscode.Range(...rangeArray));
-                });
+                const document = await vscode.workspace.openTextDocument(logFileUri);
+                const lines = document.getText(new vscode.Range(...rangeArray)).split(/\r?\n/);
+                // Prepend a mode line for the preview editor to recognize the
+                // content as CSV column data.
+                // Also, filter out lines that do not match the pattern of a
+                // line consisting of numbers and separating white spaces (for
+                // example, empty lines and count-down timers).
+                return '# mode: csv-column\n' + lines.filter(
+                    (line, index) => index < 4 || NUMBER_LINE_REGEXP.test(line)
+                ).join('\n');
             } catch (error) {
                 console.error('Failed to provide text document content for spec-log URI:', error);
             }
@@ -473,15 +480,11 @@ function parseDocument(document: vscode.TextDocument, token?: vscode.Cancellatio
                 );
 
                 // Create a code lens for the scan data block if the extension for previewing data is installed.
-                if (codeLenses) {
-                    const command: vscode.Command = {
-                        command: 'spec-log.editor.previewScanData',
-                        title: 'Preview Scan Data',
-                        arguments: [document.uri, scanWholeRange, matches[5] ?? '**NO DATA FILE**', parseInt(matches[2], 10)],
-                    };
-                    const codeLens = new vscode.CodeLens(scanLineRange, command);
-                    codeLenses.push(codeLens);
-                }
+                codeLenses?.push(new vscode.CodeLens(scanLineRange, {
+                    command: 'spec-log.editor.previewScanData',
+                    title: 'Preview Scan Data',
+                    arguments: [document.uri, scanWholeRange, matches[5] ?? '**NO DATA FILE**', parseInt(matches[2], 10)],
+                }));
             }
         }
     }

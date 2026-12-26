@@ -54,19 +54,14 @@ const UPDATE_LINE_REGEXP = new RegExp(
  */
 const SCAN_LINE_REGEXP = /^(Scan\s+(\d+)\s{3}(\S.*?)\s{3})(?:(file\s?=\s?)(\S.*?)|\*\*NO DATA FILE\*\*)\s{2}(\S.*?)\s{2}user\s?=\s?(\S.*)$/;
 
-interface ParserSuccess {
+interface ParseSuccess {
     readonly foldingRanges: vscode.FoldingRange[];
     readonly documentSymbols: vscode.DocumentSymbol[];
     readonly documentLinks: vscode.DocumentLink[];
     readonly codeLenses: vscode.CodeLens[] | undefined;
 }
 
-type ParserResult = ParserSuccess | undefined;
-
-// interface ParserSession {
-//     promise: Promise<ParserResult>;
-//     tokenSource: vscode.CancellationTokenSource | undefined;
-// }
+type ParseResult = ParseSuccess | undefined;
 
 /** Main controller class */
 export class Controller implements
@@ -76,42 +71,32 @@ export class Controller implements
     vscode.CodeLensProvider<vscode.CodeLens>,
     vscode.TextDocumentContentProvider {
 
-    // private readonly parserSessionMap: Map<string, ParserSession> = new Map();
-    private readonly parserResultMap: Map<string, ParserResult> = new Map();
+    private readonly parseResultMap: Map<string, ParseResult> = new Map();
 
     constructor(context: vscode.ExtensionContext) {
 
         /** Event handler triggered when a text document is opened (including when the language ID is manually changed). */
         const textDocumentDidOpenListener = (document: vscode.TextDocument) => {
             if (vscode.languages.match(LOG_SELECTOR, document)) {
-                this.parserResultMap.set(document.uri.toString(), parseDocument(document));
+                this.parseResultMap.set(document.uri.toString(), parseDocument(document));
             }
         };
 
-        /** Event handler for when a text document is changed. */
+        /** Handle `workspace.onDidChangeTextDocument` event. */
         const textDocumentDidChangeListener = (event: vscode.TextDocumentChangeEvent) => {
             const document = event.document;
             if (vscode.languages.match(LOG_SELECTOR, document)) {
-                this.parserResultMap.set(document.uri.toString(), parseDocument(document));
+                this.parseResultMap.set(document.uri.toString(), parseDocument(document));
                 this.revealEndAfterExternalChange(event);
             }
         };
 
-        /** Event handler triggered when a text document is closed (including when the language ID is manually changed). */
+        /** Handle `workspace.onDidCloseTextDocument` event. The event is also fired when the language ID is changed. */
         const textDocumentDidCloseListener = (document: vscode.TextDocument) => {
             if (vscode.languages.match(LOG_SELECTOR, document)) {
-                this.parserResultMap.delete(document.uri.toString());
+                this.parseResultMap.delete(document.uri.toString());
             }
         };
-
-        // Parse all open documents here since the `onDidOpenTextDocument`
-        // event is not fired when the extension is activated by opening a file
-        // the extension supports.
-        for (const document of vscode.workspace.textDocuments) {
-            if (vscode.languages.match(LOG_SELECTOR, document)) {
-                this.parserResultMap.set(document.uri.toString(), parseDocument(document));
-            }
-        }
 
         /** Callback function for the "Fold Level 2" command. */
         const foldLevel2CommandHandler = (...args: any[]) => {
@@ -131,7 +116,7 @@ export class Controller implements
          * - name of a scan
          * - index of a scan
          */
-        const previewScanDataCommandHandler = async (...args: any[]) => {
+        const previewScanDataCommandHandler = (...args: any[]) => {
             if (
                 args.length === 4 &&
                 args[0] instanceof vscode.Uri &&
@@ -140,9 +125,10 @@ export class Controller implements
                 typeof args[3] === 'number'
             ) {
                 // Get the base name of the log file.
-                // In the case slash is not found, `lastSlashIndex` will be -1 and the whole path will be treated as basename, which is acceptable.
-                const lastSlashIndex = args[0].path.lastIndexOf('/');
-                const basename = args[0].path.substring(lastSlashIndex + 1);
+                // When the path does not contain '/', `lastIndexOf()` returns
+                // -1 and so `substring()` returns the whole string.
+                const sourcePath = args[0].path;
+                const basename = sourcePath.substring(sourcePath.lastIndexOf('/') + 1);
 
                 const uri = vscode.Uri.from({
                     scheme: 'spec-log',
@@ -168,34 +154,43 @@ export class Controller implements
             vscode.languages.registerCodeLensProvider(LOG_SELECTOR, this),
             vscode.workspace.registerTextDocumentContentProvider('spec-log', this),
         );
+
+        // Parse all open documents here since the `onDidOpenTextDocument`
+        // event is not fired when the extension is activated by opening a file
+        // the extension supports.
+        for (const document of vscode.workspace.textDocuments) {
+            if (vscode.languages.match(LOG_SELECTOR, document)) {
+                this.parseResultMap.set(document.uri.toString(), parseDocument(document));
+            }
+        }
     }
 
     // Required implementation of vscode.FoldingRangeProvider.
     public provideFoldingRanges(document: vscode.TextDocument, _context: vscode.FoldingContext, token: vscode.CancellationToken): vscode.ProviderResult<vscode.FoldingRange[]> {
-        if (token.isCancellationRequested) { return; }
+        if (token.isCancellationRequested) { return undefined; }
 
-        return this.parserResultMap.get(document.uri.toString())?.foldingRanges;
+        return this.parseResultMap.get(document.uri.toString())?.foldingRanges;
     }
 
     // Required implementation of vscode.DocumentSymbolProvider.
     public provideDocumentSymbols(document: vscode.TextDocument, token: vscode.CancellationToken): vscode.ProviderResult<vscode.SymbolInformation[] | vscode.DocumentSymbol[]> {
-        if (token.isCancellationRequested) { return; }
+        if (token.isCancellationRequested) { return undefined; }
 
-        return this.parserResultMap.get(document.uri.toString())?.documentSymbols;
+        return this.parseResultMap.get(document.uri.toString())?.documentSymbols;
     }
 
     // Required implementation of vscode.DocumentLinkProvider.
     public provideDocumentLinks(document: vscode.TextDocument, token: vscode.CancellationToken): vscode.ProviderResult<vscode.DocumentLink[]> {
-        if (token.isCancellationRequested) { return; }
+        if (token.isCancellationRequested) { return undefined; }
 
-        return this.parserResultMap.get(document.uri.toString())?.documentLinks;
+        return this.parseResultMap.get(document.uri.toString())?.documentLinks;
     }
 
     // Required implementation of vscode.DocumentLinkProvider.
     public provideCodeLenses(document: vscode.TextDocument, token: vscode.CancellationToken): vscode.ProviderResult<vscode.CodeLens[]> {
-        if (token.isCancellationRequested) { return; }
+        if (token.isCancellationRequested) { return undefined; }
 
-        return this.parserResultMap.get(document.uri.toString())?.codeLenses;
+        return this.parseResultMap.get(document.uri.toString())?.codeLenses;
     }
 
     // Required implementation of vscode.TextDocumentContentProvider.
@@ -262,37 +257,14 @@ export class Controller implements
             }
         }
     }
-
-    /**
-     * Collect information for code navigation/editing.
-     * Cancellation token is integrated.
-     */
-    // private runParserSession(document: vscode.TextDocument): void {
-    //     const uriString = document.uri.toString();
-
-    //     // If the previous update session is still running, cancel it.
-    //     this.parserSessionMap.get(uriString)?.tokenSource?.cancel();
-
-    //     // Create a new update session.
-    //     const tokenSource = new vscode.CancellationTokenSource();
-    //     const newSession: ParserSession = { promise: new Promise(
-    //         resolve => { resolve(parseDocument(document, tokenSource.token)); }
-    //     ), tokenSource };
-    //     newSession.promise.finally(() => {
-    //         // Attach a callback to clean the cancellation token when update is finished.
-    //         tokenSource.dispose();
-    //         newSession.tokenSource = undefined;
-    //     });
-    //     this.parserSessionMap.set(uriString, newSession);
-    // }
 }
+
+
 
 /**
  * Parse document.
  */
-function parseDocument(document: vscode.TextDocument, token?: vscode.CancellationToken): ParserResult {
-    if (token?.isCancellationRequested) { return; }
-
+function parseDocument(document: vscode.TextDocument): ParseResult {
     const foldingRanges: vscode.FoldingRange[] = [];
     const documentSymbols: vscode.DocumentSymbol[] = [];
     const documentLinks: vscode.DocumentLink[] = [];
@@ -300,8 +272,7 @@ function parseDocument(document: vscode.TextDocument, token?: vscode.Cancellatio
     // The CodeLens feature is enabled only when the "fujidana.spec-data" extension exists;
     // Fixed-width text data is supported since version 2.4.0 but currently
     // the extension version is not checked.
-    const codeLenses = vscode.extensions.getExtension('fujidana.spec-data') ?
-        <vscode.CodeLens[]>[] : undefined;
+    const codeLenses: vscode.CodeLens[] | undefined = vscode.extensions.getExtension('fujidana.spec-data') ? [] : undefined;
 
     const lineCount = document.lineCount;
     let counter = 0;
@@ -366,8 +337,6 @@ function parseDocument(document: vscode.TextDocument, token?: vscode.Cancellatio
     let currentLine: vscode.TextLine | undefined;
 
     for (let lineNumber = 0; lineNumber < lineCount; lineNumber++) {
-        if (token?.isCancellationRequested) { return; }
-
         let matches: RegExpMatchArray | null;
 
         previousLine = currentLine;

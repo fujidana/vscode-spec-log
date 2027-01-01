@@ -1,6 +1,6 @@
 {
     "configuration.spec-log.title": "spec log",
-    "configuration.spec-log.editor.scrollOnUpdate.description": "外部からテキストが追加された時に，最終行までエディターをスクロールした状態を保つかを制御します。",
+    "configuration.spec-log.editor.scrollOnUpdate.description": "未編集のドキュメントが外部から追記され、かつ既に最終行が表示されている時に，最終行までエディターを自動スクロールするかを制御します。",
     "command.spec-log.editor.foldLevel2.title": "プロンプトを折りたたむ",
     "command.spec-log.editor.unfoldAll.title": "すべて展開"
 }

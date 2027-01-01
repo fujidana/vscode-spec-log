@@ -6,11 +6,17 @@ All notable changes to the `fujidana/spec-log` VS Code extension will be documen
 
 ## [Unreleased]
 
+## [2.4.1] -- 2027-01-01
+
+### Changed
+
+- Redesign the parser logic to support output format by mesh scan commands. PR [#32](https://github.com/fujidana/vscode-spec-log/pull/32).
+
 ## [2.4.0] -- 2026-12-04
 
-### Added
+### Changed
 
-- Support output format by scan commands with non-zero sleeping time (e.g., `timescan 1 10`)
+- Redesign the parser logic to support output format by scan commands with non-zero sleeping time (e.g., `timescan 1 10`)
   - Make countdown timer messages in the scan block foldable. PR [#29](https://github.com/fujidana/vscode-spec-log/pull/29).
   - Make the _graph preview_ feature correctly handle scan data containing countdown timer messages. PR [#30](https://github.com/fujidana/vscode-spec-log/pull/30).
 

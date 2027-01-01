@@ -1,6 +1,6 @@
 {
 	"configuration.spec-log.title": "spec log",
-	"configuration.spec-log.editor.scrollOnUpdate.description": "Controls whether to keep the editor scrolled to the end when text is appended externally.",
+	"configuration.spec-log.editor.scrollOnUpdate.description": "Controls whether to auto-scroll to the bottom when content is appended externally to a clean document and the view is already at the end.",
 	"command.spec-log.editor.foldLevel2.title": "Fold Prompts",
 	"command.spec-log.editor.unfoldAll.title": "Unfold All"
 }

@@ -23,6 +23,7 @@ suite('Extension Test Suite', function () {
 	suiteSetup('Open a sample document', async function () {
 		const extension = vscode.extensions.getExtension('fujidana.spec-log');
 		assert.ok(extension, 'The spec-log extension is not available.');
+		await extension.activate();
 
 		const fixtureDirectoryUri = vscode.Uri.joinPath(extension.extensionUri, 'src', 'test', 'fixtures');
 		const fixtureUri = vscode.Uri.joinPath(fixtureDirectoryUri, 'fixture_1.tlog');
@@ -70,7 +71,7 @@ suite('Extension Test Suite', function () {
 		assert.ok(foldingRanges?.length > 0, 'No folding ranges found in the document.');
 
 		const meshScanFoldingRange = foldingRanges.find(range => {
-			return range.start === meshScanLines.firstData.lineNumber && range.end === meshScanLines.lastData.lineNumber;
+			return range.start === meshScanLines.firstData.lineNumber && range.end === meshScanLines.lastData.lineNumber - 1;
 		});
 		assert.ok(meshScanFoldingRange, 'The folding range for the mesh scan data block is missing.');
 	});
@@ -79,7 +80,8 @@ suite('Extension Test Suite', function () {
 		const documentSymbols = await vscode.commands.executeCommand<vscode.DocumentSymbol[]>('vscode.executeDocumentSymbolProvider', document.uri);
 		assert.ok(documentSymbols?.length > 0, 'No document symbols found in the document.');
 
-		const meshScanDocumentSymbol = documentSymbols.find(symbol => symbol.name === 'Scan 2' && symbol.detail.startsWith('mesh'));
+		const meshScanDocumentSymbol = flattenSymbols(documentSymbols)
+			.find(symbol => symbol.name === 'Scan 2' && symbol.detail.startsWith('mesh'));
 		assert.ok(meshScanDocumentSymbol, 'The document symbol for the mesh scan is missing.');
 		assert.deepStrictEqual(
 			rangeToArray(meshScanDocumentSymbol.selectionRange),
@@ -88,13 +90,14 @@ suite('Extension Test Suite', function () {
 		);
 		assert.deepStrictEqual(
 			rangeToArray(meshScanDocumentSymbol.range),
-			rangeToArray(new vscode.Range(meshScanLines.firstData.range.start, meshScanLines.lastData.range.end)),
-			'The range of the mesh scan symbol does not match the first data line.',
+			rangeToArray(new vscode.Range(meshScanLines.header.range.start, meshScanLines.lastData.range.end)),
+			'The range of the mesh scan symbol does not cover the header through the last data line.',
 		);
 	});
 
 	test('Multiline command parsing test', async function () {
-		const documentSymbols = await vscode.commands.executeCommand<vscode.SymbolInformation[] | vscode.DocumentSymbol[]>('vscode.executeDocumentSymbolProvider', document.uri);
+		const documentSymbols = await vscode.commands.executeCommand<vscode.DocumentSymbol[]>('vscode.executeDocumentSymbolProvider', document.uri);
+		assert.ok(documentSymbols.every(symbol => symbol.hasOwnProperty('children')), 'The document symbol provider must return DocumentSymbol objects, not SymbolInformation objects.');
 		assert.ok(documentSymbols, 'No document symbols returned.');
 
 		const symbols = flattenSymbols(documentSymbols);
@@ -134,11 +137,8 @@ suite('Extension Test Suite', function () {
 	});
 });
 
-function flattenSymbols(symbols: vscode.SymbolInformation[] | vscode.DocumentSymbol[]): Array<Pick<vscode.DocumentSymbol, 'name' | 'range'>> {
-	return symbols.flatMap(symbol => {
-		const current = { name: symbol.name, range: 'range' in symbol ? symbol.range : symbol.location.range };
-		return 'children' in symbol ? [current, ...flattenSymbols(symbol.children)] : [current];
-	});
+function flattenSymbols(symbols: vscode.DocumentSymbol[]): vscode.DocumentSymbol[] {
+	return symbols.flatMap(symbol => [symbol, ...flattenSymbols(symbol.children)]);
 }
 
 function rangeToArray(range: vscode.Range): number[] {

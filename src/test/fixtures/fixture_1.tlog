@@ -46,8 +46,8 @@ No such file or directory.
 
 27.FOURC> const abc = 1
 
-28.FOURC> newfile monoth_scan
-Using "./monoth_scan.spec".  Next scan is number 1.
+28.FOURC> newfile test_scan
+Using "./test_scan.spec".  Next scan is number 1.
 
 
 29.FOURC> umv monoth 5; dscan monoth 0 0.1 10 1
@@ -62,10 +62,10 @@ MonoTheta
 
 Total 11 points, 11 seconds
 
-Scan   1   Tue Feb 18 22:19:21 2025   file = ./monoth_scan.spec  eh1  user = eh1user
+Scan   1   Tue Feb 18 22:19:21 2025   file = ./test_scan.spec  eh1  user = eh1user
 ascan  monoth 5 5.1  10 1
 
-  # MonoTheta          I1    Seconds     Elapsed      I1_EH2     monoenc 
+  # MonoTheta          I1    Seconds     Elapsed          I2     monoenc 
   0    5.0000           0          1       1.042           0           5 
   1    5.0100           0          1       2.538           0        5.01 
   2    5.0200           0          1       4.019           0        5.02 
@@ -80,3 +80,38 @@ ascan  monoth 5 5.1  10 1
 
 Returning monoth to 5
 
+
+30.FOURC> dmesh hbsmx -1 1 2 hbsmy -2 2 4 1
+Total 15 points, 15 seconds
+
+Scan   2   Tue Feb 18 22:26:57 2025   file = ./test_scan.spec  eh1  user = eh1user
+mesh hbsmx -1 1 2 hbsmy -2 2 4  1
+
+  # Hb Samp X Hb Samp Y       I1    Seconds  Elapsed       I2  monoenc 
+  0   -1.0000   -2.0000        0          0     2.06        0      5.1 
+  1    0.0000   -2.0000        1          0    3.591        0      5.1 
+  2    1.0000   -2.0000        2          0    5.101        0      5.1 
+
+  3   -1.0000   -1.0000        3          0    6.753        0      5.1 
+  4    0.0000   -1.0000        4          0     8.27        0      5.1 
+  5    1.0000   -1.0000        5          0    9.777        0      5.1 
+
+  6   -1.0000    0.0000        6          0    11.39        0      5.1 
+  7    0.0000    0.0000        7          0     12.9        0      5.1 
+  8    1.0000    0.0000        8          0     14.4        0      5.1 
+
+  9   -1.0000    1.0000        9          0       16        0      5.1 
+ 10    0.0000    1.0000       10          0    17.51        0      5.1 
+ 11    1.0000    1.0000       11          0    19.02        0      5.1 
+
+ 12   -1.0000    2.0000       12          0    20.63        0      5.1 
+ 13    0.0000    2.0000       13          0    22.14        0      5.1 
+ 14    1.0000    2.0000       14          0    23.64        0      5.1 
+
+Returning hbsmx to 0
+Returning hbsmy to 0
+
+
+77.EH1> quit
+
+Eh1user's state is stored for /dev/ttyp#.

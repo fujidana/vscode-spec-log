@@ -5,13 +5,6 @@ import * as assert from 'assert';
 import * as vscode from 'vscode';
 // import * as myExtension from '../../extension';
 
-function flattenSymbols(symbols: vscode.SymbolInformation[] | vscode.DocumentSymbol[]): Array<Pick<vscode.DocumentSymbol, 'name' | 'range'>> {
-	return symbols.flatMap(symbol => {
-		const current = { name: symbol.name, range: 'range' in symbol ? symbol.range : symbol.location.range };
-		return 'children' in symbol ? [current, ...flattenSymbols(symbol.children)] : [current];
-	});
-}
-
 /*
  * TODO: Add tests for the following features:
  *
@@ -25,6 +18,7 @@ suite('Extension Test Suite', function () {
 	let document: vscode.TextDocument;
 	let editor: vscode.TextEditor;
 	let fixtureWorkspaceAdded = false;
+	let meshScanLines: { header: vscode.TextLine; firstData: vscode.TextLine; lastData: vscode.TextLine };
 
 	suiteSetup('Open a sample document', async function () {
 		const extension = vscode.extensions.getExtension('fujidana.spec-log');
@@ -42,6 +36,19 @@ suite('Extension Test Suite', function () {
 
 		document = await vscode.workspace.openTextDocument(fixtureUri);
 		editor = await vscode.window.showTextDocument(document);
+
+		const lines = document.getText().split(/\r?\n/);
+		const meshHeaderLine = lines.findIndex(line => /^Scan\s+2\s/.test(line));
+		assert.ok(meshHeaderLine >= 0, 'The mesh scan header is missing from the fixture.');
+		const meshDataStartLine = lines.findIndex((line, index) => index > meshHeaderLine && /^\s*0/.test(line));
+		assert.ok(meshDataStartLine >= 0, 'The first mesh data row is missing from the fixture.');
+		const meshDataEndLine = lines.findIndex((line, index) => index > meshDataStartLine && /^\s*14/.test(line));
+		assert.ok(meshDataEndLine >= 0, 'The last mesh data row is missing from the fixture.');
+		meshScanLines = {
+			header: document.lineAt(meshHeaderLine),
+			firstData: document.lineAt(meshDataStartLine),
+			lastData: document.lineAt(meshDataEndLine)
+		};
 	});
 
 	suiteTeardown('Close the sample document', async function () {
@@ -60,14 +67,30 @@ suite('Extension Test Suite', function () {
 
 	test('Folding range test', async function () {
 		const foldingRanges = await vscode.commands.executeCommand<vscode.FoldingRange[]>('vscode.executeFoldingRangeProvider', document.uri);
-		assert.ok(foldingRanges, 'No folding ranges returned.');
-		assert.ok(foldingRanges.length > 0, 'No folding ranges found in the document.');
+		assert.ok(foldingRanges?.length > 0, 'No folding ranges found in the document.');
+
+		const meshScanFoldingRange = foldingRanges.find(range => {
+			return range.start === meshScanLines.firstData.lineNumber && range.end === meshScanLines.lastData.lineNumber;
+		});
+		assert.ok(meshScanFoldingRange, 'The folding range for the mesh scan data block is missing.');
 	});
 
 	test('Document symbols test', async function () {
-		const documentSymbols = await vscode.commands.executeCommand<vscode.SymbolInformation[] | vscode.DocumentSymbol[]>('vscode.executeDocumentSymbolProvider', document.uri);
-		assert.ok(documentSymbols, 'No document symbols returned.');
-		assert.ok(documentSymbols.length > 0, 'No document symbols found in the document.');
+		const documentSymbols = await vscode.commands.executeCommand<vscode.DocumentSymbol[]>('vscode.executeDocumentSymbolProvider', document.uri);
+		assert.ok(documentSymbols?.length > 0, 'No document symbols found in the document.');
+
+		const meshScanDocumentSymbol = documentSymbols.find(symbol => symbol.name === 'Scan 2' && symbol.detail.startsWith('mesh'));
+		assert.ok(meshScanDocumentSymbol, 'The document symbol for the mesh scan is missing.');
+		assert.deepStrictEqual(
+			rangeToArray(meshScanDocumentSymbol.selectionRange),
+			rangeToArray(meshScanLines.header.range),
+			'The selection range of the mesh scan symbol does not match the header line.',
+		);
+		assert.deepStrictEqual(
+			rangeToArray(meshScanDocumentSymbol.range),
+			rangeToArray(new vscode.Range(meshScanLines.firstData.range.start, meshScanLines.lastData.range.end)),
+			'The range of the mesh scan symbol does not match the first data line.',
+		);
 	});
 
 	test('Multiline command parsing test', async function () {
@@ -110,3 +133,19 @@ suite('Extension Test Suite', function () {
 		assert.ok(codeLenses.length > 0, 'No code lenses found in the document.');
 	});
 });
+
+function flattenSymbols(symbols: vscode.SymbolInformation[] | vscode.DocumentSymbol[]): Array<Pick<vscode.DocumentSymbol, 'name' | 'range'>> {
+	return symbols.flatMap(symbol => {
+		const current = { name: symbol.name, range: 'range' in symbol ? symbol.range : symbol.location.range };
+		return 'children' in symbol ? [current, ...flattenSymbols(symbol.children)] : [current];
+	});
+}
+
+function rangeToArray(range: vscode.Range): number[] {
+	return [
+		range.start.line,
+		range.start.character,
+		range.end.line,
+		range.end.character,
+	];
+}

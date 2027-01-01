@@ -243,4 +243,6 @@ Sleeping 10
 Wed Dec 02 18:47:43 2026.  Scan aborted after 5 points.
 
 
-1193.EH1> exit
+1193.EH1> quit
+
+Eh1user's state is stored for /dev/ttyp#.

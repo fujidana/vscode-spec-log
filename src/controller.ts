@@ -108,8 +108,8 @@ export class Controller implements
             vscode.commands.executeCommand('editor.unfoldAll', ...args);
         };
 
-        /** 
-         * Callback function for the "Preview Scan Data" ("spec-log.editor.previewScanData") command. 
+        /**
+         * Callback function for the "Preview Scan Data" ("spec-log.editor.previewScanData") command.
          * The command expects four arguments:
          * - URI of the log file
          * - range of a scan in the log file
@@ -199,7 +199,7 @@ export class Controller implements
 
         if (uri.scheme === 'spec-log') {
             try {
-                const logFileUri = vscode.Uri.parse(uri.query);
+                const logFileUri = vscode.Uri.parse(uri.query, true);
                 const rangeArray = JSON.parse(uri.fragment) as [number, number, number, number];
                 const document = await vscode.workspace.openTextDocument(logFileUri);
                 const lines = document.getText(new vscode.Range(...rangeArray)).split(/\r?\n/);
@@ -227,7 +227,7 @@ export class Controller implements
      * document, regardless of the actual insertion position.
      */
     private revealEndAfterExternalChange(event: vscode.TextDocumentChangeEvent): void {
-        const scrollOnUpdate = vscode.workspace.getConfiguration('spec-log.editor').get<boolean>('scrollOnUpdate', true);
+        const scrollOnUpdate = vscode.workspace.getConfiguration('spec-log.editor', event.document).get<boolean>('scrollOnUpdate', true);
         if (
             !scrollOnUpdate ||
             event.reason !== undefined ||
@@ -403,40 +403,43 @@ function parseDocument(document: vscode.TextDocument): ParseResult {
                 }
             }
 
-            // Consume the continuous lines if they consists of numeric values only.
+            // Consume the following lines until the end of the scan data block.
             if (lineNumber + 5 < lineCount && document.lineAt(lineNumber + 2).isEmptyOrWhitespace && /\s*#/.test(document.lineAt(lineNumber + 3).text)) {
                 const scanCommandStr = document.lineAt(lineNumber + 1).text;
                 let scanEndLineNumber = lineNumber + 4;
+                let isPreviusLineEmpty = false;
                 for (lineNumber += 4; lineNumber < lineCount; lineNumber++) {
                     currentLine = document.lineAt(lineNumber);
 
                     if (NUMBER_LINE_REGEXP.test(currentLine.text)) {
-                        // Regular numeric lines.
+                        // Consume a regular numeric line.
                         didEndSleepingRange();
                         scanEndLineNumber = lineNumber;
-                    } else if (lineNumber + 1 < lineCount && currentLine.isEmptyOrWhitespace && SLEEPING_LINE_REGEXP.test(document.lineAt(lineNumber + 1).text)) {
-                        // Empty line followed by a countdown timer line.
-                        currentLine = document.lineAt(++lineNumber);
+                        isPreviusLineEmpty = false;
+                    } else if (SLEEPING_LINE_REGEXP.test(currentLine.text)) {
+                        // Consume a countdown timer line.
                         if (sleepingStart === -1) {
                             sleepingStart = lineNumber;
                         }
                         sleepingEnd = lineNumber;
                         scanEndLineNumber = lineNumber;
-                    } else if (sleepingStart !== -1 && currentLine.isEmptyOrWhitespace) {
-                        // Empty line following the countdown timer line but
-                        // not followed by another countdown timer line.
-                        // This means the countdown timer block has ended but
-                        // scan data block has not ended yet.
-                        didEndSleepingRange();
-                    } else if (currentLine.isEmptyOrWhitespace || PROMPT_LINE_REGEXP.test(currentLine.text)) {
-                        // Empty line independent of any countdown timer lines or a prompt line.
-                        // Sata block parsing is finished.
-                        break;
+                        isPreviusLineEmpty = false;
+                    } else if (currentLine.isEmptyOrWhitespace) {
+                        // Stop consuming lines if two consecutive empty lines are
+                        // found,
+                        if (isPreviusLineEmpty) { break; }
+                        // If a single empty line is found, simply check the next line.
+                        // A mesh scan and countdown timer message contain isolated empty
+                        // lines.
+                        isPreviusLineEmpty = true;
                     } else {
-                        // Non-empty but non-numeric line.
-                        // Sometimes error messages are printed in the middle
-                        // of scan data block. 
-                        // Scan block parsing is cotinued.
+                        // Stop consuming line if a line that does not match the
+                        // numeric pattern or countdown timer pattern is found after
+                        // an empty line.
+                        if (isPreviusLineEmpty) { break; }
+                        // Continue if such a line is found not after an empty line.
+                        // This is for the case where error messages are printed in the
+                        // middle of scan data block.
                         didEndSleepingRange();
                     }
                 }
